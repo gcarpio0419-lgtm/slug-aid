@@ -6,6 +6,8 @@ import { useEffect, useState } from "react";
 import Footer from "../Footer";
 import { Dialog, DialogContent } from "@mui/material";
 import FoodLabel from "../FoodLabel";
+import { loadWantMoreIds } from "@/utils/want-more-api";
+import { FolderOff } from "@mui/icons-material";
 
 type Availability = "in_stock" | "running_out" | "out_of_stock";
 type FoodCategory = "produce" | "non-perishables" | "refrigerated" | "frozen" | "bakery" | "other";
@@ -56,6 +58,51 @@ export default function LocationTemplate({ config }: Config) {
 	const [foodImages, setFoodImages] = useState<string[]>([]);
 	const [status, setStatus] = useState<{ message: string; timestamp: string } | null>(null);
 	const [inventoryLastUpdated, setInventoryLastUpdated] = useState<string | null>(null);
+	const [requestedFoodIds, setRequestedFoodIds] = useState<string[]>([]);
+	const [isLoadingRequests, setIsLoadingRequests] = useState(true);
+	const [requestsError, setRequestsError] = useState<string | null>(null);
+
+	const handleWantMoreChange = (foodId: string, wantsMore: boolean) => {
+		setRequestedFoodIds(previous => {
+			if (wantsMore) {
+				return previous.includes(foodId) ? previous : [...previous,foodId];
+			}
+			return previous.filter(id => id !== foodId);
+		})
+	}
+
+	useEffect(() => {
+
+		let cancelled = false;
+		const fetchRequests = async() => {
+			setIsLoadingRequests(true);
+			setRequestsError(null);
+			setRequestedFoodIds([]);
+
+			try {
+				const ids = await loadWantMoreIds(config.dbName);
+				if (!cancelled) {
+					setRequestedFoodIds(ids);
+				}
+			} catch (error) {
+				console.error("Failed to load want-more requests", error);
+				if (!cancelled) {
+					setRequestsError(error instanceof Error ? error.message : "Could not load the requests");
+				}
+			} finally {
+				if (!cancelled) {
+					setIsLoadingRequests(false);
+				}
+			}
+		};
+		fetchRequests();
+		const cleanUp = () => {
+			cancelled = true;
+		};
+
+		return cleanUp;
+
+	}, [config.dbName]);
 
 	useEffect(() => {
 		const fetchData = async () => {
@@ -67,7 +114,6 @@ export default function LocationTemplate({ config }: Config) {
 					throw new Error(`Error: ${response.statusText}`);
 				}
 				const data: FoodData = await response.json();
-				console.log(data.food);
 
 				setFoodList(data.food);
 				setInventoryLastUpdated(data.lastUpdated ?? null);
@@ -224,6 +270,12 @@ export default function LocationTemplate({ config }: Config) {
 							"Last updated unavailable"
 						)}
 					</p>
+					{isLoadingRequests && (
+						<p role="status">Loading your saved requests…</p>
+					)}
+						{requestsError && (
+					<p role="alert">{requestsError} Refresh the page to try again.</p>
+					)}
 					{foodCategories.map((category) => {
 						const items = foodList.filter(
 							(food) => (food.category ?? "other") === category.value
@@ -248,6 +300,11 @@ export default function LocationTemplate({ config }: Config) {
 												key={food.id}
 												label={food.labels.join(", ")}
 												availability={food.availability ?? "in_stock"}
+												foodId={food.id}
+												locationId={config.dbName}
+												wantsMore={requestedFoodIds.includes(food.id)}
+												onWantMoreChange={handleWantMoreChange}
+												requestsDisabled={isLoadingRequests || requestsError !== null}
 											/>
 										))}
 								</div>
