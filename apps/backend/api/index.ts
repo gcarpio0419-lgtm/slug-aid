@@ -109,6 +109,20 @@ const allowedEmailsByLocation: Record<string, string[]> = {
 			return [];
 		}
 	})(),
+	"shop": (() => {
+		try {
+			return JSON.parse(process.env.ALLOWED_EMAILS_SHOP ?? "[]");
+		} catch {
+			return [];
+		}
+	})(),
+	"merrill-pantry": (() => {
+		try {
+			return JSON.parse(process.env.ALLOWED_EMAILS_MERRILL ?? "[]");
+		} catch {
+			return [];
+		}
+	})(),
 };
 
 const express = require("express");
@@ -137,6 +151,8 @@ const locations = [
 	"center-for-agroecology-farmstand",
 	"ethnic-resource-centers-snack-pantry",
 	"lionel-cantu-queer-center-food-pantry",
+	"shop",
+	"merrill-pantry",
 ];
 
 const fireApp = initializeApp(firebaseConfig);
