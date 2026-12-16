@@ -5,15 +5,19 @@ import ImageUploader from "@/components/ImageUploader";
 import { useEffect, useState } from "react";
 import { auth } from "@/utils/firebase-config";
 import LoginScreen from "@/components/LoginScreen";
+import DemandSummary from "@/components/DemandSummary";
+import { SettingsRemoteSharp } from "@mui/icons-material";
 
 const allowedEmails: string[] = JSON.parse(
 	process.env.NEXT_PUBLIC_ALLOWED_EMAILS_REDWOOD ?? "[]"
 );
 
+
 const Home = () => {
 	const [user, setUser] = useState<User | null>(null);
 	const [authorized, setAuthorized] = useState(false);
 	const [loading, setLoading] = useState(true);
+	const [activeView, setActiveView] = useState<"inventory" | "demand">("inventory");
 
 	useEffect(() => {
 		const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
@@ -44,7 +48,16 @@ const Home = () => {
 
 	return authorized && user ? (
 		<div className="bg-white flex justify-center items-center">
-			<ImageUploader signOut={handleLogout} location="redwood-free-market" />
+			<button type="button" onClick={() => setActiveView("inventory")}>Inventory</button>
+			<button type="button" onClick={() => setActiveView("demand")}>Demand Summary</button>
+			{activeView === "inventory" ? (
+				<ImageUploader signOut={handleLogout} location="redwood-free-market" />
+			) : (
+				<DemandSummary
+					user={user}
+					location="redwood-free-market"
+				/>
+			)}
 		</div>
 	) : (
 		<LoginScreen />

@@ -13,7 +13,7 @@ import {
 	deleteDoc,
 } from "firebase/firestore";
 import { getDownloadURL, getStorage, listAll, ref } from "firebase/storage";
-import { Request, Response, NextFunction } from "express";
+import { Request, Response, NextFunction, raw } from "express";
 import * as admin from "firebase-admin";
 
 // Initialize Firebase Admin SDK
@@ -170,6 +170,29 @@ app.use(
 // Parse JSON request bodies
 app.use(express.json());
 
+async function visitorAuthMiddleware(req: Request, res: Response, next: NextFunction) {
+	const authHeader = req.headers.authorization;
+	if (!authHeader || !authHeader.startsWith("Bearer ")) {
+		res.status(401).json({ error: "Missing or invalid Authorization header" });
+		return;
+	}
+	const token = authHeader.slice(7).trim();
+	if (!token) {
+		res.status(401).json({ error: "Missing authentication token." });
+		return;
+	}
+
+	try {
+		const decoded = await admin.auth().verifyIdToken(token);
+		res.locals.firebaseUid = decoded.uid;
+		next();
+	} catch (error) {
+		console.error("Auth error:", error);
+		res.status(401).json({ error: "Invalid or expired token" });
+		return;
+	}
+}
+
 // Auth middleware — verifies Firebase ID token and checks facility and email allowlist
 async function authMiddleware(req: Request, res: Response, next: NextFunction) {
 	const authHeader = req.headers.authorization;
@@ -177,7 +200,6 @@ async function authMiddleware(req: Request, res: Response, next: NextFunction) {
 		res.status(401).json({ error: "Missing or invalid Authorization header" });
 		return;
 	}
-
 	
 
 	const token = authHeader.split("Bearer ")[1];
@@ -351,6 +373,39 @@ locations.forEach((location) => {
 	});
 });
 
+
+app.get("/staff/want-more/:location", authMiddleware, async(req: Request, res: Response) => {
+	const location = req.params.location;
+	try {
+		const inventorySnapshot = await adminDb.collection(location).get();
+		const items: { foodId: string, requestCount: number, labels: string[]}[] = [];
+		for (const foodDocument of inventorySnapshot.docs) {
+			const requestsReference = foodDocument.ref.collection("wantMore");
+			const countSnapshot = await requestsReference.count().get(); // asks firestore to count the req docs without downloading each one
+			const requestCount = countSnapshot.data().count;
+			const rawLabels: unknown = foodDocument.data().labels;
+			const labels = Array.isArray(rawLabels)
+				? rawLabels.filter(
+					(label): label is string =>
+						typeof label === "string" && label.trim().length > 0,
+				)
+			: [];
+
+			items.push({
+				foodId: foodDocument.id,
+				labels,
+				requestCount,
+			});
+		}
+
+		res.status(200).json({ items });
+
+	} catch (error) {
+		console.error("Failed to load want-more analytics:", error);
+		res.status(500).json("Could not load request analytics");
+	}
+})
+
 //gives a list of urls to the pictures for any given location
 app.get("/images/:parameter", async (req: Request, res: Response) => {
 	const location = req.params.parameter;
@@ -360,10 +415,15 @@ app.get("/images/:parameter", async (req: Request, res: Response) => {
 		return;
 	}
 
-	const data = await fetchImages(location);
+	try {
+		const data = await fetchImages(location);
+		images[location] = data;
+		res.json({ urls: data });
+	} catch (error) {
+		console.error("Failed to load facility images:", error);
+		res.status(500).json({ error: "Failed to load facility images."});
+	}
 
-	images[location] = data;
-	res.json({ urls: data });
 });
 
 //gives a list of the food curently available at any given location
@@ -466,6 +526,51 @@ app.get("/all-food", async (req: Request, res: Response) => {
 	);
 
 	res.json(transformedFoodList);
+});
+
+//want-more authentication
+app.get("/want-more/:location", visitorAuthMiddleware, async (req: Request, res: Response) => {
+	const location = req.params.location;
+	const firebaseUid = res.locals.firebaseUid;
+
+		if (typeof firebaseUid !== "string" || !firebaseUid.trim()) {
+		res.status(401).json({
+			error: "Missing or invalid",
+		});
+		return;
+	}
+
+	if (!locations.includes(location)) {
+		res.status(400).json({
+			error: "Invalid location.",
+		});
+		return;
+	}
+
+	try {
+		const inventorySnapshot = await adminDb.collection(location).get();
+		const foodIds: string[] = [];
+		for (const foodDocument of inventorySnapshot.docs) {
+			//check visitor's request for food.
+			const requestReference = foodDocument.ref.collection("wantMore").doc(firebaseUid);
+			const requestSnapshot = await requestReference.get();
+
+			if (requestSnapshot.exists) {
+				foodIds.push(foodDocument.id);
+			}
+
+		}
+
+		res.setHeader("Cache-Control", "no-store");
+		res.status(200).json({ foodIds });
+	} catch (error){
+		console.log(error);
+		res.status(500).json({
+			error: "Could not load your requests."
+		});
+		return;
+	}
+
 });
 
 //scans the pictures for labels and uploads the results to firebase
@@ -965,16 +1070,63 @@ app.put("/update-food/:parameter", authMiddleware, validateLocation, async (req:
 		});
 		
 		if (!added) {
-			return res.status(409).json({
+			res.status(409).json({
 				success: false,
 				error: "This food item already exists in this facility.",
 			});
+			return;
 		}
 		
-		return res.status(200).json({ success: true });
+		res.status(200).json({ success: true });
+		return;
 	} catch (error) {
 		console.error("Error adding/updating document:", error);
 		res.status(500).json({ error: "Failed to update food" });
+	}
+});
+
+app.put("/want-more/:location/:foodId", visitorAuthMiddleware, async (req: Request, res: Response) => {
+	const { location, foodId } = req.params;
+	const firebaseUid = res.locals.firebaseUid;
+
+	if (typeof firebaseUid !== "string" || !firebaseUid.trim()) {
+		res.status(401).json({
+			error: "Missing or invalid",
+		});
+		return;
+	}
+
+	if (!locations.includes(location)) {
+		res.status(400).json({
+			error: "Invalid location.",
+		});
+		return;
+	}
+
+	try {
+		const docReference = adminDb.collection(location).doc(foodId);
+		const foodSnapshot = await docReference.get();
+		if (!foodSnapshot.exists) {
+			res.status(404).json({
+				error: "Food item not found.",
+			});
+			return;
+		}
+		const requestReference = docReference.collection("wantMore").doc(firebaseUid);
+		await requestReference.set({
+			requested: true,
+		});
+
+		return res.status(200).json({
+			wantsMore: true,
+		});
+	} catch (error) {
+		console.error("Failed to save want-more request:", error);
+
+		res.status(500).json({
+			error: "Failed to save want-more request:",
+		});
+		return;
 	}
 });
 
@@ -1110,6 +1262,37 @@ app.patch("/food/:location/:id/category", authMiddleware, validateLocation, asyn
 		}
 	}
 );
+
+// remove Vistor id (undo request)
+app.delete("/want-more/:location/:foodId", visitorAuthMiddleware, async (req: Request, res: Response) => {
+	const { location, foodId } = req.params;
+
+	const firebaseUid = res.locals.firebaseUid;
+
+	if (typeof firebaseUid !== "string" || !firebaseUid.trim()) {
+		res.status(401).json({
+			error: "UID needs to be non-empty.",
+		});
+		return;
+	}
+
+	if (!locations.includes(location)) {
+		res.status(400).json({
+			error: "Location is not allowed.",
+		});
+		return;
+	}
+
+	try {
+		const requestReference = adminDb.collection(location).doc(foodId).collection("wantMore").doc(firebaseUid);
+		await requestReference.delete();
+		res.status(200).json({ wantsMore: false });
+	} catch (error) {
+		res.status(500).json({error: "Could not remove your request."});
+		console.error("Failed to remove want more request:", error)
+		return;
+	}
+});
 
 // DELETE a food document by id for a given location
 app.delete("/food/:location/:id", authMiddleware, validateLocation, async (req: Request, res: Response) => {
