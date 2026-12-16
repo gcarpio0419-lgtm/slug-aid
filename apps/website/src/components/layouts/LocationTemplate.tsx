@@ -293,7 +293,9 @@ export default function LocationTemplate({ config }: Config) {
 									{items
 										.sort(
 											(a, b) =>
-												a.labels.join(", ").length - b.labels.join(", ").length
+												a.labels.join(", ").localeCompare(b.labels.join(", "), "en", {
+													sensitivity: "base",
+												})
 										)
 										.map((food) => (
 											<FoodLabel

@@ -1054,7 +1054,11 @@ export default function ImageUploader({
 									>
 										<h4>{category.label}</h4>
 										<ul style={{ paddingLeft: 20 }}>
-											{categoryItems.map((item) => (
+											{categoryItems.sort((a, b) =>
+												a.labels.join(", ").localeCompare(b.labels.join(", "), "en", {
+													sensitivity: "base",
+												})
+												).map((item) => (
 												<li
 													key={item.id}
 													style={{ display: "flex", alignItems: "center", marginBottom: 4 }}
