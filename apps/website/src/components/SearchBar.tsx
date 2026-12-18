@@ -3,7 +3,6 @@ import SearchIcon from "@mui/icons-material/Search";
 
 import { useEffect, useRef, useState } from "react";
 import { alpha, InputBase, ListItem, Menu, styled } from "@mui/material";
-import Link from "next/link";
 
 const Search = styled("div")(({ theme }) => ({
 	position: "relative",
@@ -138,9 +137,9 @@ export default function SearchBar() {
 							key={result.refIndex + result.item.location}
 							onClick={() => setAnchorEl(null)}
 						>
-							<Link href={`/locations/${result.item.location}`}>
+							<a href={`/locations/${result.item.location}#food-${result.item.name.id}`}>
 								{result.item.name.labels[0]} ({result.item.location})
-							</Link>
+							</a>
 						</ListItem>
 					))
 				)}

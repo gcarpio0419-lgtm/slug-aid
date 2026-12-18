@@ -15,6 +15,7 @@ interface FoodLabelProps {
 	wantsMore: boolean;
 	onWantMoreChange: (foodId: string, wantsMore: boolean) => void;
 	requestsDisabled: boolean;
+	isHighlighted: boolean;
 }
 
 // maps each availability value to accessible status text and color styling
@@ -34,7 +35,7 @@ const availabilityStyles: Record<Availability, {text: string; classes: string;}>
 };
 
 
-export default function FoodLabel({ label, availability, foodId, locationId, wantsMore, onWantMoreChange, requestsDisabled}: FoodLabelProps) {
+export default function FoodLabel({ label, availability, foodId, locationId, wantsMore, onWantMoreChange, requestsDisabled, isHighlighted}: FoodLabelProps) {
 	const status = availabilityStyles[availability];
 	const [isSaving, setIsSaving] = useState(false);
 	const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -86,7 +87,7 @@ export default function FoodLabel({ label, availability, foodId, locationId, wan
 	}
 
 	return (
-		<div className="flex flex-col items-center justify-center gap-2 rounded-md p-2 py-4 text-center text-2xl font-semibold text-slugSecondaryBlue shadow-md">
+		<div className={`flex flex-col items-center justify-center gap-2 rounded-md p-2 py-4 text-center text-2xl font-semibold text-slugSecondaryBlue shadow-md ${isHighlighted ? "outline outline-2 outline-slugBlue" : ""}`} id={`food-${foodId}`}>
 			<p className="break-words">
 				{addBreaks(label)}
 			</p>

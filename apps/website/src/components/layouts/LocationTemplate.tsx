@@ -61,6 +61,7 @@ export default function LocationTemplate({ config }: Config) {
 	const [requestedFoodIds, setRequestedFoodIds] = useState<string[]>([]);
 	const [isLoadingRequests, setIsLoadingRequests] = useState(true);
 	const [requestsError, setRequestsError] = useState<string | null>(null);
+	const [hightlightedFoodId, setHighlightedFoodId] = useState<string | null>(null);
 
 	const handleWantMoreChange = (foodId: string, wantsMore: boolean) => {
 		setRequestedFoodIds(previous => {
@@ -174,6 +175,28 @@ export default function LocationTemplate({ config }: Config) {
 		};
 	}, 
 	[config.dbName]);
+
+	// jump-to logic
+
+	const hasFoodItems = foodList.length > 0;
+
+	useEffect(() => {
+		if (!hasFoodItems) return;
+		
+		function centerSelectedFood() {
+			const hash = window.location.hash;
+			const foodId = hash.startsWith("#food-") ? hash.slice('#food-'.length) : null;
+			setHighlightedFoodId(foodId);
+
+			if (foodId) {
+				document.getElementById(`food-${foodId}`) ?.scrollIntoView({ block: "center", inline: "nearest"});
+			}
+		}
+
+		centerSelectedFood();
+		window.addEventListener("hashchange", centerSelectedFood);
+		return () => window.removeEventListener("hashchange", centerSelectedFood);
+	}, [hasFoodItems]);
 
 	function ImageCard({ src }: { src: string }) {
 		const [imageOpen, setImageOpen] = useState(false);
@@ -305,6 +328,7 @@ export default function LocationTemplate({ config }: Config) {
 												wantsMore={requestedFoodIds.includes(food.id)}
 												onWantMoreChange={handleWantMoreChange}
 												requestsDisabled={isLoadingRequests || requestsError !== null}
+												isHighlighted={food.id === hightlightedFoodId}
 											/>
 										))}
 								</div>
