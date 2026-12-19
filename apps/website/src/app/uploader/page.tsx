@@ -38,6 +38,24 @@ export default function UploaderHubPage() {
             Terry Freitas
           </Button>
 
+          <Button
+            component={Link}
+            href="/uploader/shop"
+            variant="contained"
+            fullWidth
+          >
+            SHOP
+          </Button>
+
+          <Button
+            component={Link}
+            href="/uploader/merrill-pantry"
+            variant="contained"
+            fullWidth
+          >
+            Merrill
+          </Button>
+
 
           {/*
           <Button

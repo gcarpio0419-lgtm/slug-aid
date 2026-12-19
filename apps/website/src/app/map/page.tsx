@@ -68,6 +68,8 @@ const App = () => {
 				{[
 					"redwood-free-market",
 					"terry-freitas-commons",
+					"shop",
+					"merrill-pantry",
 					//add facility names here
 					//"produce-pop-up",
 					//"center-for-agroecology-farmstand",
@@ -123,6 +125,8 @@ const App = () => {
 								{[
 									"redwood-free-market",
 									"terry-freitas-commons",
+									"shop",
+									"merrill-pantry",
 									//add facility names here
 									//"produce-pop-up",
 									//"center-for-agroecology-farmstand",

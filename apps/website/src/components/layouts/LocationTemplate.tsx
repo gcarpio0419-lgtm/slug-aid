@@ -331,36 +331,40 @@ export default function LocationTemplate({ config }: Config) {
 					</div>
 				</div>
 				<div className="bg-white flex justify-center text-slugSecondaryBlue font-semibold">
-					<div className="w-10/12 grid grid-cols-2 gap-x-10 gap-y-2">
-						<h3 className="text-2xl">Monday:</h3>
-						<h3 className="text-right md:text-left text-2xl">
-							{config.hours.monday}
-						</h3>
-						<h3 className="text-2xl">Tuesday:</h3>
-						<h3 className="text-right md:text-left text-2xl">
-							{config.hours.tuesday}
-						</h3>
-						<h3 className="text-2xl">Wednesday:</h3>
-						<h3 className="text-right md:text-left text-2xl">
-							{config.hours.wednesday}
-						</h3>
-						<h3 className="text-2xl">Thursday:</h3>
-						<h3 className="text-right md:text-left text-2xl">
-							{config.hours.thursday}
-						</h3>
-						<h3 className="text-2xl">Friday:</h3>
-						<h3 className="text-right md:text-left text-2xl">
-							{config.hours.friday}
-						</h3>
-						<h3 className="text-2xl">Saturday:</h3>
-						<h3 className="text-right md:text-left text-2xl">
-							{config.hours.saturday}
-						</h3>
-						<h3 className="text-2xl">Sunday:</h3>
-						<h3 className="text-right md:text-left text-2xl">
-							{config.hours.sunday}
-						</h3>
-					</div>
+					{Object.keys(config.hours).length === 0 ? (
+						<p>Hours to be announced.</p>
+					) : (
+						<div className="w-10/12 grid grid-cols-2 gap-x-10 gap-y-2">
+							<h3 className="text-2xl">Monday:</h3>
+							<h3 className="text-right md:text-left text-2xl">
+								{config.hours.monday}
+							</h3>
+							<h3 className="text-2xl">Tuesday:</h3>
+							<h3 className="text-right md:text-left text-2xl">
+								{config.hours.tuesday}
+							</h3>
+							<h3 className="text-2xl">Wednesday:</h3>
+							<h3 className="text-right md:text-left text-2xl">
+								{config.hours.wednesday}
+							</h3>
+							<h3 className="text-2xl">Thursday:</h3>
+							<h3 className="text-right md:text-left text-2xl">
+								{config.hours.thursday}
+							</h3>
+							<h3 className="text-2xl">Friday:</h3>
+							<h3 className="text-right md:text-left text-2xl">
+								{config.hours.friday}
+							</h3>
+							<h3 className="text-2xl">Saturday:</h3>
+							<h3 className="text-right md:text-left text-2xl">
+								{config.hours.saturday}
+							</h3>
+							<h3 className="text-2xl">Sunday:</h3>
+							<h3 className="text-right md:text-left text-2xl">
+								{config.hours.sunday}
+							</h3>
+						</div>
+					)}
 				</div>
 			</div>
 			{/* About */}

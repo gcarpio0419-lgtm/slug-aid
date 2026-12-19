@@ -15,7 +15,6 @@ export default function Page() {
 
 	const config = LocationData[locationKey as keyof typeof LocationData];
 
-	console.log(config.hours.monday);
 	return (
 		<>
 			<Head>

@@ -158,5 +158,32 @@
 			"saturday": "Closed",
 			"sunday": "Closed"
 		}
+	},
+	"shop": {
+		"name": "SHOP (Student Health Outreach & Promotion)",
+		"dbName": "shop",
+		"image": "/foodIcon.svg",
+		"about": "To be Determined",
+		"dynamicLocation": false,
+		"location": {
+			"lat": 36.99506044190278,
+			"lng": -122.06583908650875
+		},
+		"hours": {}
+
+	},
+
+	"merrill-pantry": {
+		"name": "Merrill Student Government Pantry",
+		"dbName": "merrill-pantry",
+		"image": "/foodIcon.svg",
+		"about": "To be Determined",
+		"dynamicLocation": false,
+		"location": {
+			"lat": 37.000369982182484,
+			"lng": -122.0534129477639
+		},
+		"hours": {}
+
 	}
 }
