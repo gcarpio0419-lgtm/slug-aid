@@ -249,6 +249,7 @@ export default function ImageUploader({
 	const [availabilityFilter, setAvailabilityFilter] = useState<AvailabilityFilter>("all");
 	const [foodCategory, setFoodCategory] = useState<FoodCategory>("other");
 	const [isSavingCategory, setIsSavingCategory] = useState<boolean>(false);
+	const [searchTerm, setSearchTerm] = useState("");
 
 	// Snackbar state
 	const [snackbarOpen, setSnackbarOpen] = useState(false);
@@ -268,6 +269,12 @@ export default function ImageUploader({
 			availability === availabilityFilter
 		);
 	});
+
+	// matching items (jump-to)
+	const query = searchTerm.trim().toLowerCase();
+	const suggestions = query 
+		? filteredFoodList.filter((item) => 
+			item.labels.some((label) => label.toLowerCase().includes(query))) : [];
 
 	const [draggedFoodId, setDraggedFoodId] = useState<string | null>(null);
 	const [dragOverCategory, setDragOverCategory] = useState<FoodCategory | null>(null);
@@ -971,31 +978,59 @@ export default function ImageUploader({
 					}}
 				>
 					<h3 style={{ marginTop: 0 }}>Current Food at this Location</h3>
+					<Box
+						sx={{
+							position: "sticky",
+							top: 0,
+							zIndex: 1,
+							bgcolor: "background.paper",
+							py: 1,
 
-					<FormControl fullWidth size="small" sx={{ mb: 2 }}>
-						<InputLabel id="availability-filter-label">
-							Filter by availability
-						</InputLabel>
+						}}
+					>
+						<FormControl fullWidth size="small" sx={{ mb: 2 }}>
+							<InputLabel id="availability-filter-label">
+								Filter by availability
+							</InputLabel>
 
-						<Select
-							labelId="availability-filter-label"
-							value={availabilityFilter}
-							label="Filter by availability"
-							onChange={(event) => {
-								setAvailabilityFilter(
-									event.target.value as AvailabilityFilter
-								);
+							<Select
+								labelId="availability-filter-label"
+								value={availabilityFilter}
+								label="Filter by availability"
+								onChange={(event) => {
+									setAvailabilityFilter(
+										event.target.value as AvailabilityFilter
+									);
 
-								// Prevent hidden selected items from being deleted accidentally.
-								setSelectedFoodIds([]);
-							}}
-						>
-							<MenuItem value="all">All items</MenuItem>
-							<MenuItem value="in_stock">In stock</MenuItem>
-							<MenuItem value="running_out">Running out</MenuItem>
-							<MenuItem value="out_of_stock">Out of stock</MenuItem>
-						</Select>
-					</FormControl>
+									// Prevent hidden selected items from being deleted accidentally.
+									setSelectedFoodIds([]);
+								}}
+							>
+								<MenuItem value="all">All items</MenuItem>
+								<MenuItem value="in_stock">In stock</MenuItem>
+								<MenuItem value="running_out">Running out</MenuItem>
+								<MenuItem value="out_of_stock">Out of stock</MenuItem>
+							</Select>
+						</FormControl>
+						<TextField
+							label="Find an item"
+							type="search"
+							size="small"
+							fullWidth
+							value={searchTerm}
+							onChange={(event) => setSearchTerm(event.target.value)}
+						/>
+
+						{suggestions.length > 0 && (
+						<ul style={{ maxHeight: "20vh", overflowY: "auto"}}>
+							{suggestions.map((item) => (
+							<li key={item.id}>
+								<a href={`#inventory-${item.id}`}>{item.labels.join(", ")}</a>
+							</li>
+							))}
+						</ul>
+						)}
+					</Box>
 					{foodLoading ? (
 						<CircularProgress size={24} />
 					) : foodList.length === 0 ? (
@@ -1061,10 +1096,12 @@ export default function ImageUploader({
 												).map((item) => (
 												<li
 													key={item.id}
-													style={{ display: "flex", alignItems: "center", marginBottom: 4 }}
+													id={`inventory-${item.id}`}
+													style={{ display: "flex", alignItems: "center", marginBottom: 4, scrollMarginTop: "calc(8rem + 20vh)", }}
 													draggable
 													onDragStart={() => setDraggedFoodId(item.id)}
 													onDragEnd={() => setDraggedFoodId(null)}
+													className="target:outline target:outline-2 target:outline-slugBlue"
 												>
 													<input
 														type="checkbox"
