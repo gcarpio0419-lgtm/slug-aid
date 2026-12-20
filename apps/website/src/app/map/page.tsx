@@ -2,7 +2,7 @@
 
 import { AdvancedMarker, APIProvider, Map } from "@vis.gl/react-google-maps";
 import MenuBar from "../../components/MenuBar";
-import locationData from "@/location-data.json";
+import {LocationData as locationData} from "@repo/shared";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import FoodIcon from "@/components/FoodIcon";

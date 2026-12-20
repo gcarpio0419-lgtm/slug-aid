@@ -15,6 +15,7 @@ import {
 import { getDownloadURL, getStorage, listAll, ref } from "firebase/storage";
 import { Request, Response, NextFunction, raw } from "express";
 import * as admin from "firebase-admin";
+import { type FoodCategory, getCategoriesForLocation } from "@repo/shared";
 
 // Initialize Firebase Admin SDK
 const serviceAccountJson = Buffer.from(
@@ -159,14 +160,15 @@ const fireApp = initializeApp(firebaseConfig);
 const storage = getStorage(fireApp);
 const db = getFirestore(fireApp);
 
-const VALID_CATEGORIES = new Set<FoodCategory>([
-	"produce",
-	"non-perishables",
-	"refrigerated",
-	"frozen",
-	"bakery",
-	"other",
-])
+function isCategoryAllowed(location: string, category: unknown): boolean {
+	if (typeof category !== "string") {
+		return false;
+	}
+
+	return getCategoriesForLocation(location).some(
+		option => option.value === category
+	);
+}
 
 // Provides runtime validation for the three inventory statuses accepted from API requests
 const VALID_AVAILABILITY = new Set<Availability>([
@@ -255,8 +257,6 @@ function validateLocation(req: Request, res: Response, next: NextFunction) {
 
 //retricts availabilty to 3 statuses by the application
 type Availability = "in_stock" | "running_out" | "out_of_stock";
-
-type FoodCategory = "produce" | "non-perishables" | "refrigerated" | "frozen" | "bakery" | "other";
 
 //describes firestore food record with its doc ID, labels, and availability
 interface FoodItem {
@@ -1019,10 +1019,7 @@ app.put("/update-food/:parameter", authMiddleware, validateLocation, async (req:
 		}
 
 		if (
-			typeof category !== "string" ||
-			!VALID_CATEGORIES.has(
-				category as FoodCategory
-			)
+			!isCategoryAllowed(location, category)
 		) {
 			return res.status(400).json({
 				error: "Invalid food category."
@@ -1223,8 +1220,7 @@ app.patch("/food/:location/:id/category", authMiddleware, validateLocation, asyn
 			} = req.body;
 
 			if (
-				typeof category !== "string" || !VALID_CATEGORIES.has(category as FoodCategory
-				)
+				!isCategoryAllowed(location, category)
 			) {
 				return res.status(400).json({
 					error: "Invalid food category.",
