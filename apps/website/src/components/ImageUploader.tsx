@@ -5,7 +5,7 @@ import { useState, ChangeEvent, useEffect } from "react";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { storage, auth } from "../utils/firebase-config";
 import analyzeImage from "@/utils/cloud-vision";
-import LocationData from "@/location-data.json";
+import { FoodCategory, foodCategories, getCategoriesForLocation, normalizeFoodCategory, LocationData } from "@repo/shared";
 
 async function getAuthToken(): Promise<string | undefined> {
 	return auth.currentUser?.getIdToken();
@@ -14,15 +14,6 @@ async function getAuthToken(): Promise<string | undefined> {
 type Availability = "in_stock" | "running_out" | "out_of_stock";
 type AvailabilityFilter = Availability | "all";
 
-type FoodCategory = "produce" | "non-perishables" | "refrigerated" | "frozen" | "bakery" | "other";
-const foodCategories: { value: FoodCategory, label: string}[] = [
-	{ value: "produce", label: "Produce"},
-	{ value: "non-perishables", label: "Non-Perishables"},
-	{ value: "refrigerated", label: "Refrigerated"},
-	{ value: "frozen", label: "Frozen"},
-	{ value: "bakery", label: "Bakery"},
-	{ value: "other", label: "Other"},
-];
 
 import {
 	Box,
@@ -120,6 +111,7 @@ type FoodEntryFormProps = {
 	onCategoryChange: (value: FoodCategory) => void;
 	foodAvailability: Availability;
 	onAvailabilityChange: (value: Availability) => void;
+	categoriesForLocation: typeof foodCategories;
 }
 
 function FoodEntryForm({
@@ -129,6 +121,7 @@ function FoodEntryForm({
 	onCategoryChange,
 	foodAvailability,
 	onAvailabilityChange,
+	categoriesForLocation,
 }: FoodEntryFormProps) {
 	const [foodText, setFoodText] = useState<string>("");
 
@@ -162,29 +155,11 @@ function FoodEntryForm({
 						)
 					}
 				>
-					<MenuItem value="produce">
-						PRODUCE
-					</MenuItem>
-
-					<MenuItem value="non-perishables">
-						NON-PERISHABLES
-					</MenuItem>
-
-					<MenuItem value="refrigerated">
-						REFRIGERATED
-					</MenuItem>
-
-					<MenuItem value="frozen">
-						FROZEN
-					</MenuItem>
-
-					<MenuItem value="bakery">
-						BAKERY
-					</MenuItem>
-
-					<MenuItem value="other">
-						OTHER
-					</MenuItem>
+					{categoriesForLocation.map((category) => (
+						<MenuItem key={category.value} value={category.value}>
+							{category.label}
+						</MenuItem>
+					))}
 				</Select>
 			</FormControl>
 
@@ -269,6 +244,9 @@ export default function ImageUploader({
 			availability === availabilityFilter
 		);
 	});
+
+	//specific categories
+	const categoriesForLocation = getCategoriesForLocation(location);
 
 	// matching items (jump-to)
 	const query = searchTerm.trim().toLowerCase();
@@ -839,6 +817,7 @@ export default function ImageUploader({
 						onCategoryChange={setFoodCategory}
 						foodAvailability={foodAvailability}
 						onAvailabilityChange={setFoodAvailability}
+						categoriesForLocation={categoriesForLocation}
 					/>
 
 					{/* PDF Upload Section */}
@@ -1040,10 +1019,9 @@ export default function ImageUploader({
 							<div role="status">
 								{isSavingCategory && "Saving Category..."}
 							</div>
-							{foodCategories.map((category) => {
+							{categoriesForLocation.map((category) => {
 								const categoryItems = filteredFoodList.filter((item) => {
-									const itemCategory = item.category ?? "other"
-									return itemCategory === category.value;
+									return normalizeFoodCategory(item.category, categoriesForLocation) === category.value
 								})
 
 								return (
@@ -1141,7 +1119,7 @@ export default function ImageUploader({
 
 													<Select
 														size="small"
-														value={item.category ?? "other"}
+														value={(normalizeFoodCategory(item.category, categoriesForLocation))}
 														onChange={(event) =>
 															handleCategoryChange(
 																item.id,
@@ -1150,29 +1128,11 @@ export default function ImageUploader({
 														}
 														sx={{ minWidth: 150 }}
 													>
-														<MenuItem value="produce">
-															PRODUCE
-														</MenuItem>
-
-														<MenuItem value="non-perishables">
-															NON-PERISHABLES
-														</MenuItem>
-
-														<MenuItem value="refrigerated">
-															REFRIGERATED
-														</MenuItem>
-
-														<MenuItem value="frozen">
-															FROZEN
-														</MenuItem>
-
-														<MenuItem value="bakery">
-															BAKERY
-														</MenuItem>
-
-														<MenuItem value="other">
-															OTHER
-														</MenuItem>
+														{categoriesForLocation.map((category) => (
+															<MenuItem key={category.value} value={category.value}>
+																{category.label}
+															</MenuItem>
+														))}
 													</Select>
 												</li>
 											))}

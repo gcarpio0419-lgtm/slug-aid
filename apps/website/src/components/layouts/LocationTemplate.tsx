@@ -8,9 +8,10 @@ import { Dialog, DialogContent } from "@mui/material";
 import FoodLabel from "../FoodLabel";
 import { loadWantMoreIds } from "@/utils/want-more-api";
 import { FolderOff } from "@mui/icons-material";
+import { FoodCategory, getCategoriesForLocation, normalizeFoodCategory } from "@repo/shared";
 
 type Availability = "in_stock" | "running_out" | "out_of_stock";
-type FoodCategory = "produce" | "non-perishables" | "refrigerated" | "frozen" | "bakery" | "other";
+
 interface FoodItem {
 	id: string;
 	labels: string[];
@@ -44,14 +45,7 @@ interface Config {
 	};
 }
 
-const foodCategories: { value: FoodCategory; label: string }[] = [
-	{ value: "produce" , label: "Produce"},
-	{ value: "non-perishables", label: "Non-Perishables"},
-	{ value: "refrigerated" , label: "Refrigerated"},
-	{ value: "frozen", label: "Frozen"},
-	{ value: "bakery", label: "Bread and Bakery"},
-	{ value: "other", label: "Other"},
-]
+
 
 export default function LocationTemplate({ config }: Config) {
 	const [foodList, setFoodList] = useState<FoodItem[]>([]);
@@ -71,6 +65,8 @@ export default function LocationTemplate({ config }: Config) {
 			return previous.filter(id => id !== foodId);
 		})
 	}
+
+	const categoriesForLocation = getCategoriesForLocation(config.dbName);
 
 	useEffect(() => {
 
@@ -299,9 +295,9 @@ export default function LocationTemplate({ config }: Config) {
 						{requestsError && (
 					<p role="alert">{requestsError} Refresh the page to try again.</p>
 					)}
-					{foodCategories.map((category) => {
+					{categoriesForLocation.map((category) => {
 						const items = foodList.filter(
-							(food) => (food.category ?? "other") === category.value
+							(food) => (normalizeFoodCategory(food.category, categoriesForLocation)) === category.value
 						);
 
 						if (items.length === 0) return null;

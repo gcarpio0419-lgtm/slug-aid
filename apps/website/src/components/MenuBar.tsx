@@ -19,7 +19,7 @@ import {
 	Typography,
 } from "@mui/material";
 
-import LocationData from "@/location-data.json";
+import {LocationData} from "@repo/shared";
 
 import { ThemeProvider } from "@emotion/react";
 

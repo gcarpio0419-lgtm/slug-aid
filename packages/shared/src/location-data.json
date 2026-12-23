@@ -17,7 +17,19 @@
 			"friday": "9AM-12PM",
 			"saturday": "Closed",
 			"sunday": "Closed"
-		}
+		},
+		"additionalCategories": [
+			"sexual-health",
+			"personal-hygiene",
+			"vegetables",
+			"fruits",
+			"canned-goods",
+			"spices-and-seasonings",
+			"prepared-meals",
+			"menstrual-products",
+			"household-supplies",
+			"beverages"
+		]
 	},
 	"produce-pop-up": {
 		"name": "Produce Pop Up",
@@ -97,7 +109,13 @@
 			"friday": "10am-8pm",
 			"saturday": "12am-4pm",
 			"sunday": "Closed"
-		}
+		},
+		"additionalCategories": [
+			"vegetables",
+			"fruits",
+			"canned-goods",
+			"beverages"
+		]
 	},
 	"womxns-center-food-pantry": {
 		"name": "Womxn's Center Food Pantry",
@@ -169,7 +187,12 @@
 			"lat": 36.99506044190278,
 			"lng": -122.06583908650875
 		},
-		"hours": {}
+		"hours": {},
+		"additionalCategories": [
+			"sexual-health",
+			"menstrual-products",
+			"household-supplies"
+		]
 
 	},
 
