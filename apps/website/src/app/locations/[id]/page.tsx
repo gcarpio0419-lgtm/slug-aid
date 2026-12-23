@@ -1,5 +1,5 @@
 "use client";
-import LocationData from "@/location-data.json";
+import { LocationData } from "@repo/shared";
 import LocationTemplate from "@/components/layouts/LocationTemplate";
 import Head from "next/head";
 import { useParams } from "next/navigation";
