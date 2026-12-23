@@ -5,6 +5,7 @@
 	"scripts": {
 		"dev": "npx ts-node api/index.ts",
 		"build": "tsc",
+		"vercel-build": "npm run build --workspace=@repo/shared",
 		"start": "node api/index.ts"
 	},
 	"keywords": [],
