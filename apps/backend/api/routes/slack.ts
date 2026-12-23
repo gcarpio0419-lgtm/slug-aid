@@ -1,21 +1,21 @@
 import { Router, raw, Request, Response } from "express";
+import { waitUntil } from "@vercel/functions";
+import type { Firestore } from "firebase-admin/firestore";
 import * as crypto from "node:crypto";
-
-const router = Router();
-
-//slack's signature - v0:timestamp:rawRequestBody
-//v0 - Slack's signature version
-//timestamp - original request timestamp header
-//rawRequestBody - original, unparsed request body
+import { getSlackUserInfo } from "../services/slack";
+import { markRequestOrdered } from "../services/reorders";
 
 const signingSecret = process.env.SLACK_SIGNING_SECRET;
 
-router.post(
-    "/interactions",
-    raw({
-        type: "application/x-www-form-urlencoded",
-    }),
-    (req: Request, res: Response) => {
+export default function createSlackRouter(
+    db: Firestore,
+    allowedEmails: Record<string, string[]>,
+    runInBackground: (work: Promise<void>) => void = waitUntil,
+) {
+    const router = Router();
+    const parseBody = raw({ type: "application/x-www-form-urlencoded" });
+
+    router.post("/interactions", parseBody, (req: Request, res: Response) => {
         if (!signingSecret) {
             res.sendStatus(500);
             return;
@@ -32,6 +32,10 @@ router.post(
 
         if (difference > 300 || !Number.isFinite(slackTime)) {
             res.sendStatus(401);
+            return;
+        }
+        if (!Buffer.isBuffer(req.body)) {
+            res.sendStatus(400);
             return;
         }
         const rawBody = req.body.toString("utf8");
@@ -71,24 +75,47 @@ router.post(
             return;
         }
 
-        const actionId = interaction?.actions?.[0]?.action_id;
-        const requestId = interaction?.actions?.[0]?.value;
+        const action = interaction?.actions?.[0];
+        const requestId = action?.value;
         const userId = interaction?.user?.id;
-
-        if (!actionId || !requestId || !userId) {
+        if (!action?.action_id || !requestId || !userId) {
             res.sendStatus(400);
             return;
         }
-
-        if (actionId === "mark_as_ordered") {
-            console.log("Reorder request acknowledged");
+        if (action.action_id !== "mark_as_ordered") {
             res.sendStatus(200);
             return;
         }
 
-        res.sendStatus(200);
-        return;
-    }
-);
+        const channelId = interaction.channel?.id;
+        const messageTs = interaction.message?.ts;
+        if (
+            interaction.type !== "block_actions" ||
+            typeof requestId !== "string" || requestId.includes("/") ||
+            typeof userId !== "string" ||
+            typeof channelId !== "string" || !channelId ||
+            typeof messageTs !== "string" || !messageTs
+        ) {
+            res.sendStatus(400);
+            return;
+        }
 
-export default router;
+        // Slack needs an immediate acknowledgment. Vercel keeps the lookup and
+        // transaction alive after the HTTP response has been sent.
+        async function processOrder() {
+            try {
+                const email = await getSlackUserInfo(userId);
+                const result = await markRequestOrdered(db, allowedEmails, {
+                    requestId, channelId, messageTs, userId, email,
+                });
+                console.log("Slack reorder result", result);
+            } catch {
+                console.error("Slack reorder could not be processed.");
+            }
+        }
+
+        runInBackground(processOrder());
+        res.sendStatus(200);
+    });
+    return router;
+}

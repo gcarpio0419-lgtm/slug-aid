@@ -16,7 +16,7 @@ import { getDownloadURL, getStorage, listAll, ref } from "firebase/storage";
 import { Request, Response, NextFunction, raw } from "express";
 import * as admin from "firebase-admin";
 import { type FoodCategory, getCategoriesForLocation } from "@repo/shared";
-import slackRouter from "./routes/slack";
+import createSlackRouter from "./routes/slack";
 
 // Initialize Firebase Admin SDK
 const serviceAccountJson = Buffer.from(
@@ -186,7 +186,7 @@ app.use(
 	}),
 );
 
-app.use("/slack", slackRouter);
+app.use("/slack", createSlackRouter(adminDb, allowedEmailsByLocation));
 // Parse JSON request bodies
 app.use(express.json());
 
