@@ -1,17 +1,5 @@
 require("dotenv").config({ path: `../../.env` });
 import { initializeApp } from "firebase/app";
-import {
-	addDoc,
-	collection,
-	doc,
-	DocumentData,
-	getDoc,
-	getDocs,
-	getFirestore,
-	onSnapshot,
-	setDoc,
-	deleteDoc,
-} from "firebase/firestore";
 import { getDownloadURL, getStorage, listAll, ref } from "firebase/storage";
 import { Request, Response, NextFunction, raw } from "express";
 import * as admin from "firebase-admin";
@@ -159,8 +147,6 @@ const locations = [
 
 const fireApp = initializeApp(firebaseConfig);
 const storage = getStorage(fireApp);
-const db = getFirestore(fireApp);
-
 function isCategoryAllowed(location: string, category: unknown): boolean {
 	if (typeof category !== "string") {
 		return false;
@@ -365,17 +351,17 @@ async function fetchFoodWithIds(location: string): Promise<FoodItem[]> {
 //fetches the status of any given location from firebase
 async function fetchStatus(location: string) {
 	let result = { message: "", timestamp: "" };
-	const queryDoc = await getDoc(doc(db, "status", location));
+	const queryDoc = await adminDb.collection("status").doc(location).get();
 
-	if (queryDoc.exists()) {
-		result.message = queryDoc.data().status ?? "";
-		result.timestamp = queryDoc.data().timestamp ?? "";
+	if (queryDoc.exists) {
+		result.message = queryDoc.data()?.status ?? "";
+		result.timestamp = queryDoc.data()?.timestamp ?? "";
 	}
 	return result;
 }
 
 //Updates the status cache on updated values
-const statusChanged = onSnapshot(collection(db, "status"), async () => {
+const statusChanged = adminDb.collection("status").onSnapshot(async () => {
 	const promises = locations.map(async (locationName) => {
 		status[locationName] = await fetchStatus(locationName); // await the promise here
 	});
@@ -386,7 +372,7 @@ const statusChanged = onSnapshot(collection(db, "status"), async () => {
 
 //Updates the food cache on updated values
 locations.forEach((location) => {
-	const locationSnapshot = onSnapshot(collection(db, location), async () => {
+	const locationSnapshot = adminDb.collection(location).onSnapshot(async () => {
 		food[location] = await fetchFoodWithIds(location);
 	});
 });
@@ -498,14 +484,14 @@ app.get(
 );
 
 //gives a list of the food with ids for a given location
-app.get("/food-ids/:parameter", async (req: Request, res: Response) => {
+app.get("/food-ids/:parameter", validateLocation, async (req: Request, res: Response) => {
 	const location = req.params.parameter;
 	const data = await fetchFoodWithIds(location);
 	res.json({ food: data });
 });
 
 //gets the current status of any given location
-app.get("/status/:parameter", async (req: Request, res: Response) => {
+app.get("/status/:parameter", validateLocation, async (req: Request, res: Response) => {
 	const location = req.params.parameter;
 	if (location in status) {
 		res.json({ status: status[location] });
@@ -971,12 +957,13 @@ app.put("/update-status/:parameter", authMiddleware, validateLocation, async (re
 		const location = req.params.parameter;
 		const timestamp = new Date().toISOString();
 		console.log(location);
-		await setDoc(doc(db, "status", location), { status: message, timestamp });
+		await adminDb.collection("status").doc(location).set({status: message, timestamp});
 		console.log("Document added/updated successfully!");
+		res.status(200).json({ success: true });
 	} catch (error) {
 		console.error("Error adding/updating document:", error);
+		res.status(500).json({ success: false });
 	}
-	res.status(200).json({ success: true });
 });
 
 //rejects messy values before writing to Firestore
